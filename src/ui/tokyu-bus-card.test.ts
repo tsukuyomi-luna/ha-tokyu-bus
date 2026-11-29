@@ -129,9 +129,9 @@ function hass({
 					poll_seconds: 30,
 					buses: [{ time_left: 4, congestion_level: "HIGH" }],
 					stops: [
-						{ status: "PASSED", stop: { name: "前の停留所" } },
-						{ status: "NEXT", stop: { name: nextStopName } },
-						{ status: "UNPASSED", stop: { name: "その次" } },
+						{ name: "前の停留所", status: "PASSED" },
+						{ name: nextStopName, status: "NEXT" },
+						{ name: "その次", status: "UNPASSED" },
 					],
 				},
 			},

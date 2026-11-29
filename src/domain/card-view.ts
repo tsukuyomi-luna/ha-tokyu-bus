@@ -140,7 +140,7 @@ function visibleStops(stops: NonNullable<BusAttributes["stops"]>): StopView[] {
 	return stops.slice(Math.max(0, nextIndex - 1), nextIndex + 3).map((stop) => {
 		const kind = stopKind(stop.status);
 
-		return { kind, label: `${stop.stop.name}${STOP_SUFFIXES[kind]}` };
+		return { kind, label: `${stop.name}${STOP_SUFFIXES[kind]}` };
 	});
 }
 

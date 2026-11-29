@@ -8,8 +8,8 @@ const BusSchema = v.object({
 });
 
 const StopSchema = v.object({
+	name: v.string(),
 	status: v.string(),
-	stop: v.object({ name: v.string() }),
 });
 
 const BusAttributesSchema = v.object({
