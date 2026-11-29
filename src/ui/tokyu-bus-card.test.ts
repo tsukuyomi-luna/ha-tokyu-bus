@@ -71,6 +71,18 @@ describe("TokyuBusCard", () => {
 		expect(card.shadowRoot?.querySelectorAll(".track li")).toHaveLength(3);
 	});
 
+	it("ビジュアルエディタの項目を埋めた設定と追加時の初期値を、カードが受け付ける", () => {
+		const card = new TokyuBusCard();
+		const filled = Object.fromEntries(
+			TokyuBusCard.getConfigForm().schema.map(({ name }) => [name, "x"]),
+		);
+
+		expect(() => {
+			card.setConfig(filled);
+			card.setConfig(TokyuBusCard.getStubConfig(hass()));
+		}).not.toThrow();
+	});
+
 	it("必須の設定がなければ設定エラーを投げる", () => {
 		const card = new TokyuBusCard();
 
@@ -111,6 +123,7 @@ async function mount(
 
 function hass({ nextStopName = "次の停留所" }: { nextStopName?: string } = {}): HomeAssistant {
 	return {
+		entities: {},
 		states: {
 			"sensor.bus": {
 				state: "4",

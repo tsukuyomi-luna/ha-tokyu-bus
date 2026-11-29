@@ -3,10 +3,11 @@ import type { PropertyDeclarations, TemplateResult } from "lit";
 
 import type { EntityState } from "../domain/bus-entity";
 import { readBusAttributes, readTimestampMs } from "../domain/bus-entity";
-import type { CardConfig } from "../domain/card-config";
-import { parseCardConfig } from "../domain/card-config";
+import type { CardConfig, RegistryEntry, StubConfig } from "../domain/card-config";
+import { buildStubConfig, parseCardConfig } from "../domain/card-config";
 import type { StopView } from "../domain/card-view";
 import { buildCardView } from "../domain/card-view";
+import { CARD_FORM } from "./card-form";
 import { CARD_STYLES } from "./styles";
 
 /** カウントダウンを秒単位で進めるため */
@@ -30,10 +31,19 @@ type GridOptions = {
 
 export type HomeAssistant = {
 	states: Record<string, EntityState | undefined>;
+	entities: Record<string, RegistryEntry | undefined>;
 };
 
 export class TokyuBusCard extends LitElement {
 	static override styles = CARD_STYLES;
+
+	static getConfigForm(): typeof CARD_FORM {
+		return CARD_FORM;
+	}
+
+	static getStubConfig(hass: HomeAssistant): StubConfig {
+		return buildStubConfig(hass.states, hass.entities);
+	}
 
 	static override properties: PropertyDeclarations = {
 		hass: { attribute: false },

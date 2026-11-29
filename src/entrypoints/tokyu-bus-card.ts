@@ -4,6 +4,8 @@ type CustomCardEntry = {
 	type: string;
 	name: string;
 	description: string;
+	preview: boolean;
+	documentationURL: string;
 };
 
 declare global {
@@ -20,4 +22,6 @@ window.customCards.push({
 	type: "tokyu-bus-card",
 	name: "Tokyu Bus",
 	description: "発車予定と接近情報",
+	preview: true,
+	documentationURL: "https://github.com/tsukuyomi-luna/ha-tokyu-bus#専用カード",
 });
