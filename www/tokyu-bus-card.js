@@ -155,8 +155,9 @@ class TokyuBusCard extends HTMLElement {
     if (!c.entity || !c.schedule_entity) throw new Error("entity and schedule_entity are required");
     this.config = c;
     this.shadowRoot.innerHTML = html`<style>
-        ${styles}</style
-      ><ha-card
+        ${styles}
+      </style>
+      <ha-card
         ><div class="wrap">
           <header>
             <span class="badge"></span>
