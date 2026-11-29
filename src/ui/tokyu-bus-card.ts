@@ -1,72 +1,62 @@
+import { html, LitElement, nothing } from "lit";
+import type { PropertyDeclarations, TemplateResult } from "lit";
+
 import type { EntityState } from "../domain/bus-entity";
 import { readBusAttributes, readTimestampMs } from "../domain/bus-entity";
 import type { CardConfig } from "../domain/card-config";
 import { parseCardConfig } from "../domain/card-config";
-import type { StopView } from "../domain/card-view";
+import type { CardView, StopView } from "../domain/card-view";
 import { buildCardView } from "../domain/card-view";
-import type { CardElements } from "./template";
-import { renderCardTemplate } from "./template";
+import { CARD_STYLES } from "./styles";
 
 /** カウントダウンを秒単位で進めるため */
 const RENDER_INTERVAL_MS = 1_000;
+
+const STOP_CLASSES = {
+	next: "next",
+	passed: "passed",
+	upcoming: "",
+} as const satisfies Record<StopView["kind"], string>;
 
 export type HomeAssistant = {
 	states: Record<string, EntityState | undefined>;
 	callService: (domain: string, service: string, data: Record<string, unknown>) => Promise<unknown>;
 };
 
-type Mounted = {
-	config: CardConfig;
-	elements: CardElements;
-};
+export class TokyuBusCard extends LitElement {
+	static override styles = CARD_STYLES;
 
-export class TokyuBusCard extends HTMLElement {
-	readonly #root: ShadowRoot;
-	#mounted: Mounted | undefined;
-	#hass: HomeAssistant | undefined;
+	static override properties: PropertyDeclarations = {
+		hass: { attribute: false },
+		config: { state: true },
+		sendFailed: { state: true },
+	};
+
+	// class field にすると Lit が定義するリアクティブなアクセサを上書きしてしまうため declare で宣言する
+	declare hass: HomeAssistant | undefined;
+	declare protected config: CardConfig | undefined;
+	declare protected sendFailed: boolean;
+
 	#timer: ReturnType<typeof setInterval> | undefined;
-	#renderedStops = "";
 
 	constructor() {
 		super();
-		this.#root = this.attachShadow({ mode: "open" });
+		this.sendFailed = false;
 	}
 
 	setConfig(input: unknown): void {
-		const config = parseCardConfig(input);
-		const elements = renderCardTemplate(this.#root);
-
-		elements.badge.textContent = config.route;
-		elements.route.textContent = config.title;
-		this.#bindScript(elements.start, config.start_script);
-		this.#bindScript(elements.test, config.test_script);
-		this.#bindScript(elements.stop, config.stop_script);
-
-		this.#mounted = { config, elements };
-		this.#renderedStops = "";
-		this.#render();
+		this.config = parseCardConfig(input);
 	}
 
-	get hass(): HomeAssistant {
-		if (this.#hass === undefined) {
-			throw new Error("Home Assistant is not connected yet.");
-		}
-
-		return this.#hass;
-	}
-
-	set hass(hass: HomeAssistant) {
-		this.#hass = hass;
-		this.#render();
-	}
-
-	connectedCallback(): void {
+	override connectedCallback(): void {
+		super.connectedCallback();
 		this.#timer = setInterval(() => {
-			this.#render();
+			this.requestUpdate();
 		}, RENDER_INTERVAL_MS);
 	}
 
-	disconnectedCallback(): void {
+	override disconnectedCallback(): void {
+		super.disconnectedCallback();
 		clearInterval(this.#timer);
 		this.#timer = undefined;
 	}
@@ -75,90 +65,111 @@ export class TokyuBusCard extends HTMLElement {
 		return 5;
 	}
 
-	#bindScript(button: HTMLButtonElement, script: string | undefined): void {
-		button.hidden = script === undefined;
+	protected override render(): TemplateResult | typeof nothing {
+		const { config, hass } = this;
 
-		if (script !== undefined) {
-			button.addEventListener("click", () => {
-				void this.#runScript(script);
-			});
-		}
-	}
-
-	async #runScript(entityId: string): Promise<void> {
-		const mounted = this.#mounted;
-		const hass = this.#hass;
-
-		if (mounted === undefined || hass === undefined) {
-			return;
+		if (config === undefined || hass === undefined) {
+			return nothing;
 		}
 
-		mounted.elements.error.textContent = "";
-
-		try {
-			await hass.callService("script", "turn_on", { entity_id: entityId });
-		} catch {
-			// 失敗理由は HA 側のログに残るため、カードでは送信できなかったことだけを伝える
-			mounted.elements.error.textContent = "送信できませんでした";
-		}
-	}
-
-	#render(): void {
-		const mounted = this.#mounted;
-		const hass = this.#hass;
-
-		if (mounted === undefined || hass === undefined) {
-			return;
-		}
-
-		const { config, elements } = mounted;
 		const view = buildCardView({
 			bus: readBusAttributes(hass.states[config.entity]),
 			departureMs: readTimestampMs(hass.states[config.schedule_entity]),
 			nowMs: Date.now(),
 		});
 
-		elements.clock.textContent = view.clock;
-		elements.countdown.textContent = view.countdown;
-		elements.arrival.textContent = view.arrival;
-		elements.congestion.textContent = view.congestion;
-		elements.updated.textContent = view.updated;
-		elements.start.disabled = !view.startEnabled;
-		elements.start.title = view.startHint;
-		elements.notice.textContent = view.notice;
-		elements.notice.hidden = view.notice === "";
-		this.#renderStops(elements.track, view.stops);
+		return html`
+			<ha-card>
+				<div class="wrap">
+					<header>
+						<span class="badge">${config.route}</span>
+						<div class="route">${config.title}</div>
+					</header>
+					<div class="timeblock">
+						<div>
+							<div class="muted">発車予定 · 時刻表</div>
+							<span class="clock">${view.clock}</span>
+						</div>
+						<span class="count">${view.countdown}</span>
+					</div>
+					<div class="grid">
+						<div>
+							<div class="muted">実車の到着見込み</div>
+							<div class="value arrival">${view.arrival}</div>
+						</div>
+						<div>
+							<div class="muted">混雑</div>
+							<div class="value crowd">${view.congestion}</div>
+						</div>
+					</div>
+					<ol class="track" aria-label="バスの通過状況">
+						${view.stops.map(
+							(stop) => html`
+								<li class=${STOP_CLASSES[stop.kind]}>
+									<span class="dot" aria-hidden="true"></span>
+									<span>${stop.label}</span>
+								</li>
+							`,
+						)}
+					</ol>
+					<p class="empty muted" ?hidden=${view.notice === ""}>${view.notice}</p>
+					<footer>
+						<span class="updated muted">${view.updated}</span>
+						${this.#renderButtons(config, view)}
+					</footer>
+					<div class="error" role="status">${this.sendFailed ? "送信できませんでした" : ""}</div>
+				</div>
+			</ha-card>
+		`;
 	}
 
-	#renderStops(track: HTMLOListElement, stops: StopView[]): void {
-		// 毎秒の再描画で同じリストを作り直すと、支援技術が読み上げ位置を失う
-		const key = JSON.stringify(stops);
+	#renderButtons(config: CardConfig, view: CardView): TemplateResult {
+		return html`
+			<div class="buttons">
+				<button
+					class="start"
+					aria-label="スマホのライブアクティビティを開始"
+					?hidden=${config.start_script === undefined}
+					?disabled=${!view.startEnabled}
+					title=${view.startHint}
+					@click=${() => this.#runScript(config.start_script)}
+				>
+					スマホに表示
+				</button>
+				<button
+					class="test"
+					aria-label="2分間のライブアクティビティ表示テスト"
+					?hidden=${config.test_script === undefined}
+					@click=${() => this.#runScript(config.test_script)}
+				>
+					表示テスト
+				</button>
+				<button
+					class="stop"
+					aria-label="ライブアクティビティを終了"
+					?hidden=${config.stop_script === undefined}
+					@click=${() => this.#runScript(config.stop_script)}
+				>
+					終了
+				</button>
+			</div>
+		`;
+	}
 
-		if (key === this.#renderedStops) {
+	async #runScript(entityId: string | undefined): Promise<void> {
+		const { hass } = this;
+
+		if (entityId === undefined || hass === undefined) {
 			return;
 		}
 
-		this.#renderedStops = key;
-		track.replaceChildren(...stops.map((stop) => createStopItem(stop)));
+		this.sendFailed = false;
+
+		try {
+			await hass.callService("script", "turn_on", { entity_id: entityId });
+		} catch {
+			// 失敗理由は HA 側のログに残るため、カードでは送信できなかったことだけを伝える
+			this.sendFailed = true;
+		}
 	}
-}
-
-const STOP_CLASSES = {
-	next: "next",
-	passed: "passed",
-	upcoming: "",
-} as const satisfies Record<StopView["kind"], string>;
-
-function createStopItem(stop: StopView): HTMLLIElement {
-	const item = document.createElement("li");
-	const dot = document.createElement("span");
-	const label = document.createElement("span");
-
-	item.className = STOP_CLASSES[stop.kind];
-	dot.className = "dot";
-	dot.setAttribute("aria-hidden", "true");
-	label.textContent = stop.label;
-	item.append(dot, label);
-
-	return item;
 }

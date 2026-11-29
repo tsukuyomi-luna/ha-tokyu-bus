@@ -1,4 +1,6 @@
-export const CARD_STYLES = `
+import { css } from "lit";
+
+export const CARD_STYLES = css`
 	:host {
 		display: block;
 	}

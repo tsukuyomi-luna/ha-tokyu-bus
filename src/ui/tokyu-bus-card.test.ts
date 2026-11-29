@@ -27,24 +27,24 @@ afterEach(() => {
 
 describe("TokyuBusCard", () => {
 	it.each([320, 390, 800])("幅 %ipx でも横にはみ出さない", async (width) => {
-		mount(CONFIG, hass());
+		await mount(CONFIG, hass());
 
 		await page.viewport(width, 850);
 
 		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
 	});
 
-	it("接近情報と前後の停留所を表示する", () => {
-		const card = mount(CONFIG, hass());
+	it("接近情報と前後の停留所を表示する", async () => {
+		const card = await mount(CONFIG, hass());
 
 		expect(text(card, ".arrival")).toBe("約4分");
 		expect(text(card, ".crowd")).toBe("混雑");
 		expect(card.shadowRoot?.querySelectorAll(".track li")).toHaveLength(3);
 	});
 
-	it("ボタンに設定したスクリプトを実行する", () => {
+	it("ボタンに設定したスクリプトを実行する", async () => {
 		const callService = vi.fn<HomeAssistant["callService"]>().mockResolvedValue(undefined);
-		const card = mount(CONFIG, hass({ callService }));
+		const card = await mount(CONFIG, hass({ callService }));
 
 		button(card, ".start").click();
 		button(card, ".test").click();
@@ -57,26 +57,29 @@ describe("TokyuBusCard", () => {
 
 	it("スクリプトの実行に失敗したらカードに伝える", async () => {
 		const callService = vi.fn<HomeAssistant["callService"]>().mockRejectedValue(new Error("boom"));
-		const card = mount(CONFIG, hass({ callService }));
+		const card = await mount(CONFIG, hass({ callService }));
 
 		button(card, ".stop").click();
 
 		await expect.poll(() => text(card, ".error")).toBe("送信できませんでした");
 	});
 
-	it("スクリプトを設定していないボタンは隠す", () => {
-		const card = mount({ ...CONFIG, start_script: undefined, test_script: undefined }, hass());
+	it("スクリプトを設定していないボタンは隠す", async () => {
+		const card = await mount(
+			{ ...CONFIG, start_script: undefined, test_script: undefined },
+			hass(),
+		);
 
 		expect(button(card, ".start").hidden).toBe(true);
 		expect(button(card, ".test").hidden).toBe(true);
 		expect(button(card, ".stop").hidden).toBe(false);
 	});
 
-	it("停留所名を HTML として解釈しない", () => {
-		const card = mount(CONFIG, hass({ nextStopName: "<img src=x onerror=alert(1)>" }));
+	it("停留所名を HTML として解釈しない", async () => {
+		const card = await mount(CONFIG, hass({ nextStopName: "<img src=x onerror=alert(1)>" }));
 
 		expect(card.shadowRoot?.querySelector("img")).toBeNull();
-		expect(text(card, ".track .next")).toBe("<img src=x onerror=alert(1)> · 次");
+		expect(text(card, ".track .next span:last-child")).toBe("<img src=x onerror=alert(1)> · 次");
 	});
 
 	it("必須の設定がなければ設定エラーを投げる", () => {
@@ -87,10 +90,10 @@ describe("TokyuBusCard", () => {
 		}).toThrow(/^Invalid card configuration: /u);
 	});
 
-	it("画面から外れたら毎秒の再描画を止める", () => {
+	it("画面から外れたら毎秒の再描画を止める", async () => {
 		const setIntervalSpy = vi.spyOn(globalThis, "setInterval");
 		const clearIntervalSpy = vi.spyOn(globalThis, "clearInterval");
-		const card = mount(CONFIG, hass());
+		const card = await mount(CONFIG, hass());
 
 		card.remove();
 
@@ -98,12 +101,13 @@ describe("TokyuBusCard", () => {
 	});
 });
 
-function mount(config: Record<string, unknown>, home: HomeAssistant): TokyuBusCard {
+async function mount(config: Record<string, unknown>, home: HomeAssistant): Promise<TokyuBusCard> {
 	const card = new TokyuBusCard();
 
 	card.setConfig(config);
 	card.hass = home;
 	document.body.append(card);
+	await card.updateComplete;
 
 	return card;
 }
