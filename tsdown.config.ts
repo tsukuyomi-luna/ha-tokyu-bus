@@ -6,6 +6,7 @@ export default defineConfig({
 	platform: "browser",
 	target: "es2022",
 	format: "esm",
+	minify: true,
 	// HA はこのファイル1つだけを読み込むため、実行時依存も同梱する
 	deps: {
 		alwaysBundle: ["lit", "valibot"],
