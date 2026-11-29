@@ -1,4 +1,4 @@
-import { minifyTemplateLiterals } from "rollup-plugin-minify-template-literals";
+import minifyHtmlLiterals from "@lit-labs/rollup-plugin-minify-html-literals";
 import { defineConfig } from "tsdown";
 
 export default defineConfig({
@@ -9,7 +9,7 @@ export default defineConfig({
 	format: "esm",
 	minify: true,
 	// JS の minify はテンプレートリテラルの中身を変えないため、Lit の css・html は別に縮める
-	plugins: [minifyTemplateLiterals({ include: ["src/**/*.ts"] })],
+	plugins: [minifyHtmlLiterals({ include: ["src/**/*.ts"], failOnError: true })],
 	// HA はこのファイル1つだけを読み込むため、実行時依存も同梱する
 	deps: {
 		alwaysBundle: ["lit", "valibot"],

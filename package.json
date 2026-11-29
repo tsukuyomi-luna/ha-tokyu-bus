@@ -18,6 +18,7 @@
 		"valibot": "1.5.0"
 	},
 	"devDependencies": {
+		"@lit-labs/rollup-plugin-minify-html-literals": "0.2.0",
 		"@shun-shobon/oxfmt-config": "7.1.2",
 		"@shun-shobon/oxlint-config": "7.1.2",
 		"@tsconfig/node-lts": "26.0.1",
@@ -29,7 +30,6 @@
 		"oxlint": "1.94.0",
 		"oxlint-tsgolint": "7.0.2008",
 		"playwright": "1.65.1",
-		"rollup-plugin-minify-template-literals": "2.2.0",
 		"tsdown": "0.23.7",
 		"typescript": "7.0.2",
 		"vitest": "5.1.1"
