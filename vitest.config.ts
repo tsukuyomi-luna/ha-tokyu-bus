@@ -16,7 +16,8 @@ export default defineConfig({
 					include: ["src/ui/**/*.test.ts"],
 					browser: {
 						enabled: true,
-						provider: playwright(),
+						// GitHub Actions のランナーに入っている Chrome を使い、Playwright のブラウザーをダウンロードしない
+						provider: playwright({ launchOptions: { channel: "chrome" } }),
 						headless: true,
 						instances: [{ browser: "chromium" }],
 					},
