@@ -10,5 +10,5 @@
 		"verbatimModuleSyntax": true,
 		"types": ["@vitest/browser-playwright"]
 	},
-	"include": ["src"]
+	"include": ["src", ".storybook/preview.ts"]
 }
