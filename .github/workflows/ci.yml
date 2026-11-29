@@ -113,7 +113,7 @@ jobs:
         run: pnpm run build
 
       - name: Verify | Built card is committed
-        run: git diff --exit-code -- www/
+        run: git diff --exit-code -- custom_components/tokyu_bus/frontend/
 
   status-check:
     needs: [format, lint, typecheck, knip, test-card, test-integration, diff-check]

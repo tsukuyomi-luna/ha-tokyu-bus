@@ -156,6 +156,7 @@ function hass(args: Args): HomeAssistant {
 	const nowMs = Date.now();
 
 	return {
+		entities: {},
 		states: {
 			"sensor.bus": {
 				state: args.busUnavailable ? "unavailable" : String(args.buses[0]?.time_left ?? "unknown"),
