@@ -30,13 +30,12 @@
 
 発車までのカウントダウンと、接近中のバスの前後の停留所を表示するカードを同梱しています。`www/tokyu-bus-card.js` を HA の `config/www/` に置き、`/local/tokyu-bus-card.js` を JavaScript モジュールとしてダッシュボードのリソースに追加します。
 
-| 設定                                           | 必須 | 内容                                                                         |
-| ---------------------------------------------- | ---- | ---------------------------------------------------------------------------- |
-| `entity`                                       | ○    | Arrival estimate センサー                                                    |
-| `schedule_entity`                              | ○    | Scheduled departure センサー                                                 |
-| `title`                                        | ○    | 区間の表示名                                                                 |
-| `route`                                        | ○    | 系統の表示名                                                                 |
-| `start_script` / `stop_script` / `test_script` |      | スマホへの表示を開始・終了・テストするスクリプト。指定したボタンだけ表示する |
+| 設定              | 必須 | 内容                         |
+| ----------------- | ---- | ---------------------------- |
+| `entity`          | ○    | Arrival estimate センサー    |
+| `schedule_entity` | ○    | Scheduled departure センサー |
+| `title`           | ○    | 区間の表示名                 |
+| `route`           | ○    | 系統の表示名                 |
 
 カードの設定例とスマホのライブアクティビティの例は [examples](examples/) にあります。
 

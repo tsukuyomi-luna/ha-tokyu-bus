@@ -16,7 +16,6 @@ describe("buildCardView", () => {
 			congestion: "混雑",
 			updated: "0秒前に取得",
 			notice: "",
-			startEnabled: true,
 		});
 		expect(view.stops).toStrictEqual([
 			{ kind: "passed", label: "前の停留所 · 通過" },
@@ -39,7 +38,6 @@ describe("buildCardView", () => {
 			updated: "更新できていません",
 			stops: [],
 			notice: "接近情報を取得できません",
-			startEnabled: false,
 		});
 	});
 
@@ -72,24 +70,6 @@ describe("buildCardView", () => {
 
 		expect(view.notice).toBe("停留所位置は未取得");
 	});
-
-	it.each([
-		{ remainingSeconds: 0, enabled: false, hint: "" },
-		{ remainingSeconds: 7_200, enabled: true, hint: "" },
-		{ remainingSeconds: 7_201, enabled: false, hint: "発車予定の2時間前から表示できます" },
-	])(
-		"発車まで $remainingSeconds 秒ならスマホ表示の開始可否は $enabled",
-		({ remainingSeconds, enabled, hint }) => {
-			const view = buildCardView({
-				bus: bus(),
-				departureMs: NOW_MS + remainingSeconds * 1_000,
-				nowMs: NOW_MS,
-			});
-
-			expect(view.startEnabled).toBe(enabled);
-			expect(view.startHint).toBe(hint);
-		},
-	);
 });
 
 describe("formatCountdown", () => {

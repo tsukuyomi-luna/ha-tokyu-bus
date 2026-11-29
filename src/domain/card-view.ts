@@ -8,9 +8,6 @@ const STALE_MIN_SECONDS = 120;
 /** 2回続けて取得に失敗するまでは最新として扱う */
 const STALE_POLL_MULTIPLIER = 3;
 
-/** スマホのライブアクティビティは iOS の制約で長時間表示できないため、発車2時間前から開始を許可する */
-const START_WINDOW_SECONDS = 7_200;
-
 const CONGESTION_LABELS = {
 	LOW: "空いている",
 	NORMAL: "普通",
@@ -51,8 +48,6 @@ export type CardView = {
 	updated: string;
 	stops: StopView[];
 	notice: string;
-	startEnabled: boolean;
-	startHint: string;
 };
 
 export type CardViewInput = {
@@ -83,14 +78,6 @@ export function buildCardView({ bus, departureMs, nowMs }: CardViewInput): CardV
 				: `${Math.max(0, Math.floor(ageSeconds(fresh, nowMs)))}秒前に取得`,
 		stops,
 		notice: buildNotice(fresh, stops),
-		startEnabled:
-			remainingSeconds !== undefined &&
-			remainingSeconds > 0 &&
-			remainingSeconds <= START_WINDOW_SECONDS,
-		startHint:
-			remainingSeconds !== undefined && remainingSeconds > START_WINDOW_SECONDS
-				? "発車予定の2時間前から表示できます"
-				: "",
 	};
 }
 

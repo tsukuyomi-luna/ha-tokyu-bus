@@ -9,9 +9,6 @@ const CONFIG = {
 	schedule_entity: "sensor.schedule",
 	title: "テスト停留所 → ターミナル",
 	route: "系統名",
-	start_script: "script.start",
-	stop_script: "script.stop",
-	test_script: "script.test",
 };
 
 beforeAll(() => {
@@ -40,39 +37,6 @@ describe("TokyuBusCard", () => {
 		expect(text(card, ".arrival")).toBe("約4分");
 		expect(text(card, ".crowd")).toBe("混雑");
 		expect(card.shadowRoot?.querySelectorAll(".track li")).toHaveLength(3);
-	});
-
-	it("ボタンに設定したスクリプトを実行する", async () => {
-		const callService = vi.fn<HomeAssistant["callService"]>().mockResolvedValue(undefined);
-		const card = await mount(CONFIG, hass({ callService }));
-
-		button(card, ".start").click();
-		button(card, ".test").click();
-
-		expect(callService.mock.calls).toStrictEqual([
-			["script", "turn_on", { entity_id: "script.start" }],
-			["script", "turn_on", { entity_id: "script.test" }],
-		]);
-	});
-
-	it("スクリプトの実行に失敗したらカードに伝える", async () => {
-		const callService = vi.fn<HomeAssistant["callService"]>().mockRejectedValue(new Error("boom"));
-		const card = await mount(CONFIG, hass({ callService }));
-
-		button(card, ".stop").click();
-
-		await expect.poll(() => text(card, ".error")).toBe("送信できませんでした");
-	});
-
-	it("スクリプトを設定していないボタンは隠す", async () => {
-		const card = await mount(
-			{ ...CONFIG, start_script: undefined, test_script: undefined },
-			hass(),
-		);
-
-		expect(button(card, ".start").hidden).toBe(true);
-		expect(button(card, ".test").hidden).toBe(true);
-		expect(button(card, ".stop").hidden).toBe(false);
 	});
 
 	it("停留所名を HTML として解釈しない", async () => {
@@ -112,15 +76,8 @@ async function mount(config: Record<string, unknown>, home: HomeAssistant): Prom
 	return card;
 }
 
-function hass({
-	callService = vi.fn<HomeAssistant["callService"]>(),
-	nextStopName = "次の停留所",
-}: {
-	callService?: HomeAssistant["callService"];
-	nextStopName?: string;
-} = {}): HomeAssistant {
+function hass({ nextStopName = "次の停留所" }: { nextStopName?: string } = {}): HomeAssistant {
 	return {
-		callService,
 		states: {
 			"sensor.bus": {
 				state: "4",
@@ -142,14 +99,4 @@ function hass({
 
 function text(card: TokyuBusCard, selector: string): string {
 	return card.shadowRoot?.querySelector(selector)?.textContent ?? "";
-}
-
-function button(card: TokyuBusCard, selector: string): HTMLButtonElement {
-	const element = card.shadowRoot?.querySelector(selector);
-
-	if (!(element instanceof HTMLButtonElement)) {
-		throw new TypeError(`Missing button ${selector}.`);
-	}
-
-	return element;
 }

@@ -95,40 +95,6 @@ export const CARD_STYLES = css`
 	.passed {
 		color: var(--secondary-text-color);
 	}
-	footer {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 8px;
-		flex-wrap: wrap;
-	}
-	button {
-		font: inherit;
-		font-size: 13px;
-		padding: 10px 12px;
-		border-radius: 8px;
-		border: 1px solid var(--divider-color);
-		color: var(--primary-text-color);
-		background: transparent;
-		cursor: pointer;
-	}
-	button:focus-visible {
-		outline: 2px solid var(--primary-color);
-		outline-offset: 2px;
-	}
-	button:disabled {
-		opacity: 0.45;
-		cursor: default;
-	}
-	.buttons {
-		display: flex;
-		gap: 6px;
-	}
-	.error {
-		color: var(--error-color);
-		font-size: 13px;
-		margin-top: 8px;
-	}
 	[hidden] {
 		display: none !important;
 	}
