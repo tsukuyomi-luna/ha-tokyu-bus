@@ -23,7 +23,7 @@ export default shun_shobon(
 	{ ignores: ["www/**"] },
 	{
 		overrides: [
-			restrict("src/domain/**", ["**/ui/**", "**/entrypoints/**"]),
+			restrict("src/domain/**", ["**/ui/**", "**/entrypoints/**", "lit", "lit/*"]),
 			restrict("src/ui/**", ["**/entrypoints/**"]),
 		],
 	},
