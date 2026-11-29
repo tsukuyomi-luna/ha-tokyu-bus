@@ -5,3 +5,5 @@ node_modules/
 .pytest_cache/
 .ruff_cache/
 .claude/settings.local.json
+storybook-static/
+.vitest/

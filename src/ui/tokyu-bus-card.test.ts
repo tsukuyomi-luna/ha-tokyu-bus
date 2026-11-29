@@ -9,9 +9,6 @@ const CONFIG = {
 	schedule_entity: "sensor.schedule",
 	title: "テスト停留所 → ターミナル",
 	route: "系統名",
-	start_script: "script.start",
-	stop_script: "script.stop",
-	test_script: "script.test",
 };
 
 beforeAll(() => {
@@ -42,44 +39,36 @@ describe("TokyuBusCard", () => {
 		expect(card.shadowRoot?.querySelectorAll(".track li")).toHaveLength(3);
 	});
 
-	it("ボタンに設定したスクリプトを実行する", async () => {
-		const callService = vi.fn<HomeAssistant["callService"]>().mockResolvedValue(undefined);
-		const card = await mount(CONFIG, hass({ callService }));
-
-		button(card, ".start").click();
-		button(card, ".test").click();
-
-		expect(callService.mock.calls).toStrictEqual([
-			["script", "turn_on", { entity_id: "script.start" }],
-			["script", "turn_on", { entity_id: "script.test" }],
-		]);
-	});
-
-	it("スクリプトの実行に失敗したらカードに伝える", async () => {
-		const callService = vi.fn<HomeAssistant["callService"]>().mockRejectedValue(new Error("boom"));
-		const card = await mount(CONFIG, hass({ callService }));
-
-		button(card, ".stop").click();
-
-		await expect.poll(() => text(card, ".error")).toBe("送信できませんでした");
-	});
-
-	it("スクリプトを設定していないボタンは隠す", async () => {
-		const card = await mount(
-			{ ...CONFIG, start_script: undefined, test_script: undefined },
-			hass(),
-		);
-
-		expect(button(card, ".start").hidden).toBe(true);
-		expect(button(card, ".test").hidden).toBe(true);
-		expect(button(card, ".stop").hidden).toBe(false);
-	});
-
 	it("停留所名を HTML として解釈しない", async () => {
 		const card = await mount(CONFIG, hass({ nextStopName: "<img src=x onerror=alert(1)>" }));
 
 		expect(card.shadowRoot?.querySelector("img")).toBeNull();
 		expect(text(card, ".track .next span:last-child")).toBe("<img src=x onerror=alert(1)> · 次");
+	});
+
+	it("行数を固定した枠では、発車予定と到着見込みを残して収まるまで表示を減らす", async () => {
+		const card = await mount({ ...CONFIG, grid_options: { rows: 3 } }, hass(), {
+			layout: "grid",
+			box: "width:320px;height:184px",
+		});
+
+		expect(visible(card, ".clock")).toBe(true);
+		expect(visible(card, ".arrival")).toBe(true);
+		expect(visible(card, ".crowd")).toBe(false);
+		expect(visible(card, ".track")).toBe(false);
+		expect(element(card, ".wrap").offsetHeight).toBeLessThanOrEqual(
+			element(card, "ha-card").clientHeight,
+		);
+	});
+
+	it("高さが中身で決まるときは表示を減らさない", async () => {
+		const card = await mount({ ...CONFIG, grid_options: { rows: "auto" } }, hass(), {
+			layout: "grid",
+			box: "width:320px",
+		});
+
+		expect(visible(card, ".crowd")).toBe(true);
+		expect(card.shadowRoot?.querySelectorAll(".track li")).toHaveLength(3);
 	});
 
 	it("必須の設定がなければ設定エラーを投げる", () => {
@@ -101,26 +90,27 @@ describe("TokyuBusCard", () => {
 	});
 });
 
-async function mount(config: Record<string, unknown>, home: HomeAssistant): Promise<TokyuBusCard> {
+async function mount(
+	config: Record<string, unknown>,
+	home: HomeAssistant,
+	{ layout, box = "" }: { layout?: string; box?: string } = {},
+): Promise<TokyuBusCard> {
 	const card = new TokyuBusCard();
+	const container = document.createElement("div");
 
 	card.setConfig(config);
 	card.hass = home;
-	document.body.append(card);
+	card.layout = layout;
+	container.style.cssText = box;
+	container.append(card);
+	document.body.append(container);
 	await card.updateComplete;
 
 	return card;
 }
 
-function hass({
-	callService = vi.fn<HomeAssistant["callService"]>(),
-	nextStopName = "次の停留所",
-}: {
-	callService?: HomeAssistant["callService"];
-	nextStopName?: string;
-} = {}): HomeAssistant {
+function hass({ nextStopName = "次の停留所" }: { nextStopName?: string } = {}): HomeAssistant {
 	return {
-		callService,
 		states: {
 			"sensor.bus": {
 				state: "4",
@@ -140,16 +130,20 @@ function hass({
 	};
 }
 
-function text(card: TokyuBusCard, selector: string): string {
-	return card.shadowRoot?.querySelector(selector)?.textContent ?? "";
-}
+function element(card: TokyuBusCard, selector: string): HTMLElement {
+	const found = card.shadowRoot?.querySelector(selector);
 
-function button(card: TokyuBusCard, selector: string): HTMLButtonElement {
-	const element = card.shadowRoot?.querySelector(selector);
-
-	if (!(element instanceof HTMLButtonElement)) {
-		throw new TypeError(`Missing button ${selector}.`);
+	if (!(found instanceof HTMLElement)) {
+		throw new TypeError(`Missing element ${selector}.`);
 	}
 
-	return element;
+	return found;
+}
+
+function visible(card: TokyuBusCard, selector: string): boolean {
+	return element(card, selector).getClientRects().length > 0;
+}
+
+function text(card: TokyuBusCard, selector: string): string {
+	return card.shadowRoot?.querySelector(selector)?.textContent ?? "";
 }

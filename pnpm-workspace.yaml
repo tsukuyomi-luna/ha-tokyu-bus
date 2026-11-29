@@ -8,3 +8,6 @@ minimumReleaseAgeExclude:
 permissions:
   tsdown:
     skills: false
+allowBuilds:
+  # バイナリは optional dependency のプラットフォーム別パッケージで入るため、postinstall は不要
+  esbuild: false

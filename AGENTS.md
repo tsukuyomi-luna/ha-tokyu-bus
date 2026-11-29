@@ -19,6 +19,7 @@ pnpm lint           # oxlint（type-aware）。レイヤーの依存方向も検
 pnpm typecheck
 pnpm knip           # 未使用のファイル・export・依存を検出する
 pnpm test           # Vitest。ui はブラウザーモードで Chromium を使う
+pnpm storybook      # カードの各状態を Storybook（http://localhost:6006）で確認する
 uv run ruff format .
 uv run ruff check .
 uv run pytest

@@ -9,6 +9,8 @@
 		"knip": "knip",
 		"lint": "oxlint",
 		"lint:fix": "oxlint --fix",
+		"storybook": "storybook dev -p 6006",
+		"storybook:build": "storybook build",
 		"test": "vitest run",
 		"test:watch": "vitest",
 		"typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json"
@@ -21,6 +23,7 @@
 		"@lit-labs/rollup-plugin-minify-html-literals": "0.2.0",
 		"@shun-shobon/oxfmt-config": "7.1.2",
 		"@shun-shobon/oxlint-config": "7.1.2",
+		"@storybook/web-components-vite": "10.6.8",
 		"@tsconfig/node-lts": "26.0.1",
 		"@tsconfig/strictest": "2.0.9",
 		"@types/node": "26.6.6",
@@ -30,6 +33,7 @@
 		"oxlint": "1.94.0",
 		"oxlint-tsgolint": "7.0.2008",
 		"playwright": "1.65.1",
+		"storybook": "10.6.8",
 		"tsdown": "0.23.7",
 		"typescript": "7.0.2",
 		"vitest": "5.1.1"

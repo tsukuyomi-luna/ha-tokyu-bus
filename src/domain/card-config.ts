@@ -5,9 +5,10 @@ const CardConfigSchema = v.object({
 	schedule_entity: v.string(),
 	title: v.string(),
 	route: v.string(),
-	start_script: v.optional(v.string()),
-	stop_script: v.optional(v.string()),
-	test_script: v.optional(v.string()),
+	// セクション表示で利用者が決めたカードの大きさ。HA がカード自身の設定と一緒に渡してくる
+	grid_options: v.optional(
+		v.object({ rows: v.optional(v.union([v.number(), v.literal("auto")])) }),
+	),
 });
 
 export type CardConfig = v.InferOutput<typeof CardConfigSchema>;
