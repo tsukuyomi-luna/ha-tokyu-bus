@@ -1,19 +1,21 @@
 {
-  "name": "ha-tokyu-bus-quality",
-  "private": true,
-  "type": "module",
-  "scripts": {
-    "format": "oxfmt .",
-    "format:check": "oxfmt --check .",
-    "lint": "eslint .",
-    "test:card": "node tests/card.cjs"
-  },
-  "devDependencies": {
-    "@eslint/js": "10.0.1",
-    "eslint": "10.15.0",
-    "globals": "17.14.0",
-    "oxfmt": "0.79.0",
-    "playwright": "1.65.1"
-  },
-  "packageManager": "pnpm@12.23.0"
+	"name": "ha-tokyu-bus-quality",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"format": "oxfmt",
+		"format:check": "oxfmt --check",
+		"lint": "oxlint",
+		"lint:fix": "oxlint --fix",
+		"test:card": "node tests/card.cjs"
+	},
+	"devDependencies": {
+		"@shun-shobon/oxfmt-config": "7.1.2",
+		"@shun-shobon/oxlint-config": "7.1.2",
+		"oxfmt": "0.79.0",
+		"oxlint": "1.94.0",
+		"oxlint-tsgolint": "7.0.2008",
+		"playwright": "1.65.1"
+	},
+	"packageManager": "pnpm@12.23.0"
 }
