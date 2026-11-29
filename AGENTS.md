@@ -18,13 +18,13 @@ pnpm format         # oxfmt。CI 向けの検査は pnpm format:check
 pnpm lint           # oxlint（type-aware）。レイヤーの依存方向も検査する
 pnpm typecheck
 pnpm knip           # 未使用のファイル・export・依存を検出する
-pnpm test           # Vitest。ui はブラウザーモードで Google Chrome を使う
+pnpm test           # Vitest。ui はブラウザーモードで Chromium を使う
 uv run ruff format .
 uv run ruff check .
 uv run pytest
 ```
 
-`pnpm test` の ui プロジェクトは、Playwright のブラウザーではなくインストール済みの Google Chrome を使う。GitHub Actions のランナーにも最初から入っている。
+`pnpm test` の前に、Chromium を一度 `pnpm exec playwright install --only-shell chromium` で入れておく。CI（`CI=true`）では、GitHub Actions のランナーに入っている Google Chrome を使う。
 
 ## ディレクトリ構成
 

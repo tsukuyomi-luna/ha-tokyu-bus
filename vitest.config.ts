@@ -1,6 +1,9 @@
 import { playwright } from "@vitest/browser-playwright";
 import { defineConfig } from "vitest/config";
 
+// CI ではランナーに入っている Chrome を使い、Playwright のブラウザーのダウンロードを省く
+const CI = process.env["CI"] === "true";
+
 export default defineConfig({
 	test: {
 		projects: [
@@ -16,8 +19,7 @@ export default defineConfig({
 					include: ["src/ui/**/*.test.ts"],
 					browser: {
 						enabled: true,
-						// GitHub Actions のランナーに入っている Chrome を使い、Playwright のブラウザーをダウンロードしない
-						provider: playwright({ launchOptions: { channel: "chrome" } }),
+						provider: playwright({ launchOptions: CI ? { channel: "chrome" } : {} }),
 						headless: true,
 						instances: [{ browser: "chromium" }],
 					},
