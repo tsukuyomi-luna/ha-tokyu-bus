@@ -5,3 +5,6 @@ trustPolicy: no-downgrade
 trustPolicyIgnoreAfter: 10080
 minimumReleaseAgeExclude:
   - "@shun-shobon/*"
+permissions:
+  tsdown:
+    skills: false
