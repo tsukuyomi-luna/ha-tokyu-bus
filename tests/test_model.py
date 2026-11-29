@@ -1,140 +1,141 @@
-import importlib.util
-import unittest
-from datetime import UTC
-from pathlib import Path
+from datetime import UTC, date, datetime
+from zoneinfo import ZoneInfo
 
-spec = importlib.util.spec_from_file_location(
-    "model", Path(__file__).parents[1] / "custom_components/tokyu_bus/model.py"
+import pytest
+
+
+def bus_row(**overrides):
+    return {
+        "route_code": "123",
+        "stop_pole_number": "a",
+        "updown": "DOWN",
+        "time_left": 4,
+        "car_code": "1",
+        "trip_round_number": 1,
+        "congestion_level": "HIGH",
+        **overrides,
+    }
+
+
+def stop(code, order, status, kind="OTHER"):
+    return {
+        "name": code,
+        "code": code,
+        "stop_order": order,
+        "status": status,
+        "type": kind,
+    }
+
+
+def test_normalize_buses_keeps_matching_vehicle(model_module, route):
+    buses = model_module.normalize_buses({"approaching_to": [bus_row()]}, route)
+
+    assert buses[0]["congestion_level"] == "HIGH"
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [
+        ("route_code", "2"),
+        ("stop_pole_number", "b"),
+        ("updown", "UP"),
+        ("time_left", -1),
+        ("time_left", True),
+    ],
 )
-m = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(m)
+def test_normalize_buses_drops_other_vehicles(model_module, route, key, value):
+    payload = {"approaching_to": [bus_row(**{key: value})]}
+
+    assert model_module.normalize_buses(payload, route) == []
 
 
-class ModelTests(unittest.TestCase):
-    def row(self, **kw):
-        return dict(
-            route_code="123",
-            stop_pole_number="a",
-            updown="DOWN",
-            time_left=4,
-            car_code="1",
-            trip_round_number=1,
-            congestion_level="HIGH",
-            **kw,
-        )
+def test_normalize_buses_keeps_each_loop_round(model_module, route):
+    payload = {"approaching_to": [bus_row(), bus_row(trip_round_number=2)]}
 
-    def test_valid(self):
-        self.assertEqual(
-            m.normalize({"approaching_to": [self.row()]}, "123", "a", "DOWN")[0][
-                "congestion_level"
-            ],
-            "HIGH",
-        )
-
-    def test_filters(self):
-        for key, value in [
-            ("route_code", "2"),
-            ("stop_pole_number", "b"),
-            ("updown", "UP"),
-            ("time_left", -1),
-            ("time_left", True),
-        ]:
-            r = self.row()
-            r[key] = value
-            self.assertEqual(
-                m.normalize({"approaching_to": [r]}, "123", "a", "DOWN"), []
-            )
-
-    def test_round_not_collapsed(self):
-        r = self.row()
-        r["trip_round_number"] = 2
-        self.assertEqual(
-            len(m.normalize({"approaching_to": [self.row(), r]}, "123", "a", "DOWN")), 2
-        )
-
-    def test_unknown(self):
-        r = self.row()
-        r["congestion_level"] = "NEW"
-        self.assertEqual(
-            m.normalize({"approaching_to": [r]}, "123", "a", "DOWN")[0][
-                "congestion_level"
-            ],
-            "UNKNOWN",
-        )
-
-    def test_invalid(self):
-        with self.assertRaises(ValueError):
-            m.normalize({}, "123", "a", "DOWN")
-
-    def test_empty(self):
-        self.assertEqual(m.normalize({"approaching_to": []}, "123", "a", "DOWN"), [])
+    assert len(model_module.normalize_buses(payload, route)) == 2
 
 
-if __name__ == "__main__":
-    unittest.main()
+def test_normalize_buses_maps_unknown_congestion(model_module, route):
+    payload = {"approaching_to": [bus_row(congestion_level="NEW")]}
+
+    assert model_module.normalize_buses(payload, route)[0]["congestion_level"] == (
+        "UNKNOWN"
+    )
 
 
-class TimetableTests(unittest.TestCase):
-    def test_previous_service_day(self):
-        from datetime import date, datetime
-        from zoneinfo import ZoneInfo
-
-        now = datetime(2026, 9, 30, 0, 30, tzinfo=ZoneInfo("Asia/Tokyo"))
-        tables = [
-            (date(2026, 9, 29), [{"route_code": "123", "departure_time": "25:00"}])
-        ]
-        self.assertEqual(m.next_departure(tables, now, "123").hour, 1)
-
-    def test_invalid_and_past(self):
-        from datetime import date, datetime
-
-        now = datetime(2026, 9, 29, 22, 0, tzinfo=UTC)
-        rows = [
-            {"route_code": "123", "departure_time": t}
-            for t in ["21:00", "22:99", "48:00", "bad"]
-        ]
-        self.assertIsNone(m.next_departure([(date(2026, 9, 29), rows)], now, "123"))
+@pytest.mark.parametrize(
+    "payload", [{}, {"approaching_to": ["row"]}], ids=["missing", "bad-row"]
+)
+def test_normalize_buses_rejects_invalid_payload(
+    model_module, errors_module, route, payload
+):
+    with pytest.raises(errors_module.InvalidResponseError):
+        model_module.normalize_buses(payload, route)
 
 
-class RemainingTests(unittest.TestCase):
-    def stop(self, code, order, status, kind="OTHER"):
-        return {
-            "stop": {"code": code},
-            "stop_order": order,
-            "status": status,
-            "type": kind,
-        }
+@pytest.mark.parametrize(
+    "row",
+    [None, {"status": "NEXT"}, {"stop": {"code": 1}, "status": "NEXT"}],
+    ids=["not-object", "no-stop", "no-name"],
+)
+def test_normalize_stops_rejects_unnamed_stop(model_module, errors_module, row):
+    with pytest.raises(errors_module.InvalidResponseError):
+        model_module.normalize_stops({"schedule": [row]})
 
-    def test_count_includes_boarding(self):
-        rows = [self.stop("a", 4, "NEXT"), self.stop("b", 5, "UNPASSED", "FROM")]
-        self.assertEqual(m.stops_remaining(rows, "b"), 2)
-        self.assertEqual(m.stops_remaining(rows[1:], "b"), None)
-        rows[1]["status"] = "NEXT"
-        self.assertEqual(m.stops_remaining(rows[1:], "b"), 1)
 
-    def test_loop_ambiguity_and_missing(self):
-        rows = [
-            self.stop("b", 1, "NEXT", "FROM"),
-            self.stop("b", 2, "UNPASSED", "FROM"),
-        ]
-        self.assertIsNone(m.stops_remaining(rows, "b"))
-        rows[0]["status"] = "PASSED"
-        rows[1]["status"] = "NEXT"
-        self.assertEqual(m.stops_remaining(rows, "b"), 1)
-        self.assertIsNone(m.stops_remaining(None, "b"))
+def test_departure_window_uses_previous_service_day(model_module):
+    now = datetime(2026, 9, 30, 0, 30, tzinfo=ZoneInfo("Asia/Tokyo"))
+    tables = [(date(2026, 9, 29), [{"route_code": "123", "departure_time": "25:00"}])]
 
-    def test_gapped_order(self):
-        rows = [self.stop("a", 1, "NEXT"), self.stop("b", 3, "UNPASSED", "FROM")]
-        self.assertIsNone(m.stops_remaining(rows, "b"))
+    assert model_module.departure_window(tables, now, "123").next.hour == 1
 
-    def test_exact_departure_rolls_forward(self):
-        from datetime import datetime
 
-        now = datetime(2026, 9, 30, 8, 10, tzinfo=UTC)
-        rows = [
-            {"route_code": "123", "departure_time": t}
-            for t in ["08:00", "08:10", "08:20"]
-        ]
-        previous, following = m.departure_window([(now.date(), rows)], now, "123")
-        self.assertEqual(previous.minute, 10)
-        self.assertEqual(following.minute, 20)
+def test_departure_window_ignores_invalid_and_past(model_module):
+    now = datetime(2026, 9, 29, 22, 0, tzinfo=UTC)
+    rows = [
+        {"route_code": "123", "departure_time": clock}
+        for clock in ["21:00", "22:99", "48:00", "bad"]
+    ]
+
+    window = model_module.departure_window([(date(2026, 9, 29), rows)], now, "123")
+
+    assert window.next is None
+    assert window.previous.hour == 21
+
+
+def test_departure_window_rolls_forward_at_exact_departure(model_module):
+    now = datetime(2026, 9, 30, 8, 10, tzinfo=UTC)
+    rows = [
+        {"route_code": "123", "departure_time": clock}
+        for clock in ["08:00", "08:10", "08:20"]
+    ]
+
+    window = model_module.departure_window([(now.date(), rows)], now, "123")
+
+    assert window.previous.minute == 10
+    assert window.next.minute == 20
+
+
+def test_stops_remaining_counts_boarding_stop(model_module):
+    stops = [stop("a", 4, "NEXT"), stop("b", 5, "UNPASSED", "FROM")]
+
+    assert model_module.stops_remaining(stops, "b") == 2
+    assert model_module.stops_remaining(stops[1:], "b") is None
+    stops[1]["status"] = "NEXT"
+    assert model_module.stops_remaining(stops[1:], "b") == 1
+
+
+def test_stops_remaining_is_unknown_for_ambiguous_loop(model_module):
+    stops = [stop("b", 1, "NEXT", "FROM"), stop("b", 2, "UNPASSED", "FROM")]
+
+    assert model_module.stops_remaining(stops, "b") is None
+    stops[0]["status"] = "PASSED"
+    stops[1]["status"] = "NEXT"
+    assert model_module.stops_remaining(stops, "b") == 1
+    assert model_module.stops_remaining(None, "b") is None
+
+
+def test_stops_remaining_is_unknown_for_gapped_order(model_module):
+    stops = [stop("a", 1, "NEXT"), stop("b", 3, "UNPASSED", "FROM")]
+
+    assert model_module.stops_remaining(stops, "b") is None

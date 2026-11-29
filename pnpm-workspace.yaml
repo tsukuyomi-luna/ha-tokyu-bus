@@ -1,2 +1,10 @@
 minimumReleaseAge: 10080
 saveExact: true
+strictDepBuilds: true
+trustPolicy: no-downgrade
+trustPolicyIgnoreAfter: 10080
+minimumReleaseAgeExclude:
+  - "@shun-shobon/*"
+permissions:
+  tsdown:
+    skills: false

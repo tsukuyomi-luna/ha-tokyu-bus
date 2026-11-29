@@ -1,4 +1,4 @@
-"""Load the HA-independent API/model without importing the HA entrypoint."""
+"""Load the HA-independent modules without importing the HA entrypoint."""
 
 import importlib.util
 import sys
@@ -16,14 +16,26 @@ def load_module(name):
         package = types.ModuleType(PACKAGE_NAME)
         package.__path__ = [str(COMPONENT)]
         sys.modules[PACKAGE_NAME] = package
-    qualified = f"{PACKAGE_NAME}.{name}"
-    spec = importlib.util.spec_from_file_location(qualified, COMPONENT / f"{name}.py")
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[qualified] = module
-    spec.loader.exec_module(module)
-    return module
+    return importlib.import_module(f"{PACKAGE_NAME}.{name}")
 
 
 @pytest.fixture
 def api_module():
     return load_module("api")
+
+
+@pytest.fixture
+def model_module():
+    return load_module("model")
+
+
+@pytest.fixture
+def errors_module():
+    return load_module("errors")
+
+
+@pytest.fixture
+def route(model_module):
+    return model_module.RouteConfig(
+        from_stop="111", to_stop="222", route="123", pole="a", direction="DOWN"
+    )
