@@ -46,6 +46,31 @@ describe("TokyuBusCard", () => {
 		expect(text(card, ".track .next span:last-child")).toBe("<img src=x onerror=alert(1)> · 次");
 	});
 
+	it("行数を固定した枠では、発車予定と到着見込みを残して収まるまで表示を減らす", async () => {
+		const card = await mount({ ...CONFIG, grid_options: { rows: 3 } }, hass(), {
+			layout: "grid",
+			box: "width:320px;height:184px",
+		});
+
+		expect(visible(card, ".clock")).toBe(true);
+		expect(visible(card, ".arrival")).toBe(true);
+		expect(visible(card, ".crowd")).toBe(false);
+		expect(visible(card, ".track")).toBe(false);
+		expect(element(card, ".wrap").offsetHeight).toBeLessThanOrEqual(
+			element(card, "ha-card").clientHeight,
+		);
+	});
+
+	it("高さが中身で決まるときは表示を減らさない", async () => {
+		const card = await mount({ ...CONFIG, grid_options: { rows: "auto" } }, hass(), {
+			layout: "grid",
+			box: "width:320px",
+		});
+
+		expect(visible(card, ".crowd")).toBe(true);
+		expect(card.shadowRoot?.querySelectorAll(".track li")).toHaveLength(3);
+	});
+
 	it("必須の設定がなければ設定エラーを投げる", () => {
 		const card = new TokyuBusCard();
 
@@ -65,12 +90,20 @@ describe("TokyuBusCard", () => {
 	});
 });
 
-async function mount(config: Record<string, unknown>, home: HomeAssistant): Promise<TokyuBusCard> {
+async function mount(
+	config: Record<string, unknown>,
+	home: HomeAssistant,
+	{ layout, box = "" }: { layout?: string; box?: string } = {},
+): Promise<TokyuBusCard> {
 	const card = new TokyuBusCard();
+	const container = document.createElement("div");
 
 	card.setConfig(config);
 	card.hass = home;
-	document.body.append(card);
+	card.layout = layout;
+	container.style.cssText = box;
+	container.append(card);
+	document.body.append(container);
 	await card.updateComplete;
 
 	return card;
@@ -95,6 +128,20 @@ function hass({ nextStopName = "次の停留所" }: { nextStopName?: string } = 
 			"sensor.schedule": { state: new Date(Date.now() + 180_000).toISOString(), attributes: {} },
 		},
 	};
+}
+
+function element(card: TokyuBusCard, selector: string): HTMLElement {
+	const found = card.shadowRoot?.querySelector(selector);
+
+	if (!(found instanceof HTMLElement)) {
+		throw new TypeError(`Missing element ${selector}.`);
+	}
+
+	return found;
+}
+
+function visible(card: TokyuBusCard, selector: string): boolean {
+	return element(card, selector).getClientRects().length > 0;
 }
 
 function text(card: TokyuBusCard, selector: string): string {

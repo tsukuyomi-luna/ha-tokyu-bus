@@ -12,11 +12,21 @@ import { CARD_STYLES } from "./styles";
 /** カウントダウンを秒単位で進めるため */
 const RENDER_INTERVAL_MS = 1_000;
 
+/** 行数を固定した枠に収まらないとき、優先度の低い情報から隠していく段階の数（styles.ts の data-density） */
+const DENSITY_LEVELS = 3;
+
 const STOP_CLASSES = {
 	next: "next",
 	passed: "passed",
 	upcoming: "",
 } as const satisfies Record<StopView["kind"], string>;
+
+type GridOptions = {
+	columns: number;
+	rows: number | "auto";
+	min_columns: number;
+	min_rows: number;
+};
 
 export type HomeAssistant = {
 	states: Record<string, EntityState | undefined>;
@@ -27,11 +37,14 @@ export class TokyuBusCard extends LitElement {
 
 	static override properties: PropertyDeclarations = {
 		hass: { attribute: false },
+		layout: { attribute: false },
 		config: { state: true },
 	};
 
 	// class field にすると Lit が定義するリアクティブなアクセサを上書きしてしまうため declare で宣言する
 	declare hass: HomeAssistant | undefined;
+	/** HA が配置先に応じて設定する。セクション表示なら "grid" */
+	declare layout: string | undefined;
 	declare protected config: CardConfig | undefined;
 
 	#timer: ReturnType<typeof setInterval> | undefined;
@@ -53,8 +66,45 @@ export class TokyuBusCard extends LitElement {
 		this.#timer = undefined;
 	}
 
+	/** 段組み表示で使われる。1 は約 50px で、すべて表示したときの高さに合わせている */
 	getCardSize(): number {
-		return 5;
+		return 9;
+	}
+
+	/** セクション表示での既定と下限。これより狭いと時計の文字が枠からはみ出す */
+	getGridOptions(): GridOptions {
+		return { columns: 12, rows: "auto", min_columns: 6, min_rows: 3 };
+	}
+
+	protected override updated(): void {
+		this.#fitToHeight();
+	}
+
+	/**
+	 * 行数を固定したときは、収まるまで表示を段階的に減らす。
+	 * 枠の大きさが変わっても毎秒の再描画でここを通るため、ResizeObserver は使わない
+	 */
+	#fitToHeight(): void {
+		const card = this.renderRoot.querySelector("ha-card");
+		const wrap = this.renderRoot.querySelector(".wrap");
+
+		if (!(card instanceof HTMLElement) || !(wrap instanceof HTMLElement)) {
+			return;
+		}
+
+		if (!(this.layout === "grid" && typeof this.config?.grid_options?.rows === "number")) {
+			delete card.dataset["density"];
+			return;
+		}
+
+		// 測るたびに同期でレイアウトが走るが、描画前に終わるため途中の段階は画面に出ない
+		for (let level = 0; level <= DENSITY_LEVELS; level++) {
+			card.dataset["density"] = String(level);
+
+			if (wrap.offsetHeight <= card.clientHeight) {
+				return;
+			}
+		}
 	}
 
 	protected override render(): TemplateResult | typeof nothing {
@@ -79,7 +129,7 @@ export class TokyuBusCard extends LitElement {
 					</header>
 					<div class="timeblock">
 						<div>
-							<div class="muted">発車予定 · 時刻表</div>
+							<div class="muted label">発車予定 · 時刻表</div>
 							<span class="clock">${view.clock}</span>
 						</div>
 						<span class="count">${view.countdown}</span>
@@ -89,7 +139,7 @@ export class TokyuBusCard extends LitElement {
 							<div class="muted">実車の到着見込み</div>
 							<div class="value arrival">${view.arrival}</div>
 						</div>
-						<div>
+						<div class="crowd-cell">
 							<div class="muted">混雑</div>
 							<div class="value crowd">${view.congestion}</div>
 						</div>

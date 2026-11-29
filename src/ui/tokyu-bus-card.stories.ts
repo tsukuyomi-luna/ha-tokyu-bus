@@ -13,6 +13,10 @@ type Bus = { time_left: number; congestion_level: string };
 type Stop = { name: string; status: string };
 
 type Args = {
+	/** カードの幅（px） */
+	width: number;
+	/** HA のセクション表示で固定する行数。"auto" は中身に合わせた高さ */
+	rows: number | "auto";
 	title: string;
 	route: string;
 	/** 描画した時点から発車予定までの秒数。undefined は時刻表センサーが値を持たない状態 */
@@ -33,9 +37,15 @@ const STOPS: Stop[] = [
 	{ name: "渋谷駅", status: "UNPASSED" },
 ];
 
+/** HA のセクション表示の1行の高さと、行の間隔 */
+const ROW_PX = 56 + 8;
+const GAP_PX = 8;
+
 const meta = {
 	title: "TokyuBusCard",
 	args: {
+		width: 480,
+		rows: "auto",
 		title: "若林 → 渋谷駅",
 		route: "渋21",
 		departureInSeconds: 6 * 60,
@@ -48,7 +58,6 @@ const meta = {
 		buses: { control: "object" },
 		stops: { control: "object" },
 	},
-	decorators: [(story) => html`<div style="max-width:480px">${story()}</div>`],
 	render: (args) => {
 		const card = new TokyuBusCard();
 
@@ -57,10 +66,15 @@ const meta = {
 			schedule_entity: "sensor.schedule",
 			title: args.title,
 			route: args.route,
+			grid_options: { rows: args.rows },
 		});
+		card.layout = "grid";
 		card.hass = hass(args);
 
-		return card;
+		// HA のセクション表示は、行数を固定したカードの外枠の高さを行数ぶんに決める
+		const height = args.rows === "auto" ? "auto" : `${args.rows * ROW_PX - GAP_PX}px`;
+
+		return html`<div style="width:${args.width}px;height:${height}">${card}</div>`;
 	},
 } satisfies Meta<Args>;
 
@@ -116,6 +130,26 @@ export const LongNames: Story = {
 			{ name: "三軒茶屋駅北口バスターミナル", status: "UNPASSED" },
 		],
 	},
+};
+
+export const ThreeRows: Story = {
+	args: { rows: 3 },
+};
+
+export const FiveRows: Story = {
+	args: { rows: 5 },
+};
+
+export const SevenRows: Story = {
+	args: { rows: 7 },
+};
+
+export const HalfWidth: Story = {
+	args: { width: 200 },
+};
+
+export const HalfWidthFourRows: Story = {
+	args: { width: 200, rows: 4 },
 };
 
 function hass(args: Args): HomeAssistant {
