@@ -20,7 +20,7 @@ const restrict = (files: string, forbidden: string[]): OxlintOverride => ({
 });
 
 export default shun_shobon(
-	{ ignores: ["www/**", "storybook-static/**"] },
+	{ ignores: ["custom_components/tokyu_bus/frontend/**", "storybook-static/**"] },
 	{
 		overrides: [
 			restrict("src/domain/**", ["**/ui/**", "**/entrypoints/**", "lit", "lit/*"]),

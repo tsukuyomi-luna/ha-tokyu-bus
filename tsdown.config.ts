@@ -3,7 +3,7 @@ import { defineConfig } from "tsdown";
 
 export default defineConfig({
 	entry: { "tokyu-bus-card": "src/entrypoints/tokyu-bus-card.ts" },
-	outDir: "www",
+	outDir: "custom_components/tokyu_bus/frontend",
 	platform: "browser",
 	target: "es2022",
 	format: "esm",

@@ -13,7 +13,7 @@ uv sync --locked --group dev
 ```
 
 ```sh
-pnpm build          # src/ から www/tokyu-bus-card.js を生成する
+pnpm build          # src/ から custom_components/tokyu_bus/frontend/ にカードを生成する
 pnpm format         # oxfmt。CI 向けの検査は pnpm format:check
 pnpm lint           # oxlint（type-aware）。レイヤーの依存方向も検査する
 pnpm typecheck
@@ -29,13 +29,13 @@ uv run pytest
 
 ## ディレクトリ構成
 
-| ディレクトリ                   | 置くもの                                                                                                                       |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| `custom_components/tokyu_bus/` | 統合。`api.py` が非公式 API との通信、`model.py` が応答の検証と整形、`coordinator.py` が定期取得、`sensor.py` がセンサーの定義 |
-| `src/`                         | カードのソース                                                                                                                 |
-| `www/`                         | `pnpm build` の生成物。HA が読み込むためコミットするが、手で編集しない。CI の diff-check が再生成との差分を検出する            |
-| `tests/`                       | 統合の pytest。HA を入れずに読み込める `api.py`・`model.py` だけを対象にする                                                   |
-| `examples/`                    | 利用者がコピーして使う HA の設定例。`tests/test_morning.py` が朝の表示の前提を検査する                                         |
+| ディレクトリ                            | 置くもの                                                                                                                       |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `custom_components/tokyu_bus/`          | 統合。`api.py` が非公式 API との通信、`model.py` が応答の検証と整形、`coordinator.py` が定期取得、`sensor.py` がセンサーの定義 |
+| `custom_components/tokyu_bus/frontend/` | `pnpm build` が生成するカード。統合が配信するためコミットするが、手で編集しない。CI の diff-check が再生成との差分を検出する   |
+| `src/`                                  | カードのソース                                                                                                                 |
+| `tests/`                                | 統合の pytest。HA を入れずに読み込める `api.py`・`model.py` だけを対象にする                                                   |
+| `examples/`                             | 利用者がコピーして使う HA の設定例。`tests/test_morning.py` が朝の表示の前提を検査する                                         |
 
 `src/` はレイヤーで分ける。各レイヤーは自分より右のレイヤーにだけ依存でき、逆向きの import は `pnpm lint` がエラーにする。
 

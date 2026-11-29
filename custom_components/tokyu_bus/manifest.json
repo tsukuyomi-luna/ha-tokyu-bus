@@ -3,6 +3,7 @@
 	"name": "Tokyu Bus",
 	"version": "0.2.1",
 	"config_flow": true,
+	"dependencies": ["frontend", "http"],
 	"integration_type": "service",
 	"iot_class": "cloud_polling",
 	"requirements": ["jpholiday==1.0.3"],
