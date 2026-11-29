@@ -1,6 +1,6 @@
 # 開発
 
-Python 3.14、uv 0.12.19、Node.js 24、packageManagerで固定したpnpmを使用。
+Python 3.14、uv 0.13.9、Node.js 26、packageManagerで固定したpnpmを使用。
 
 ```sh
 uv sync --locked --group dev
