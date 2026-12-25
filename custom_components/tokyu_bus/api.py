@@ -21,7 +21,7 @@ from .model import (
 
 BASE_URL = "https://api.railway.dp.tokyu.co.jp/v2.1/"
 USER_AGENT = (
-    "TokyuLine/4.25.0 (jp.co.tokyu.tokyulinesapplication; build:196; Android SDK 36) "
+    "TokyuLine/4.30.0 (jp.co.tokyu.tokyulinesapplication; build:210; Android SDK 36) "
 )
 JAPAN_TIME = ZoneInfo("Asia/Tokyo")
 REQUEST_TIMEOUT_SECONDS = 20
